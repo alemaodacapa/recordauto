@@ -1,0 +1,1 @@
+class Capture extends AudioWorkletProcessor{process(inputs){const c=inputs[0];if(c&&c.length&&c[0].length){const a=new Float32Array(c[0].length);for(const channel of c)for(let i=0;i<a.length;i++)a[i]+=channel[i]/c.length;this.port.postMessage(a,[a.buffer])}return true}}registerProcessor('capture',Capture);
