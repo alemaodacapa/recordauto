@@ -1,4 +1,4 @@
-name: Compilar RecordAuto APK
+name: Compilar RecordAuto APK e AAB
 on: [push, workflow_dispatch]
 permissions:
   contents: write
@@ -11,20 +11,26 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Android SDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk RecordAuto.apk
+      - run: gradle assembleDebug bundleDebug --no-daemon
+      - run: |
+          cp app/build/outputs/apk/debug/app-debug.apk RecordAuto.apk
+          cp app/build/outputs/bundle/debug/app-debug.aab RecordAuto.aab
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify RecordAuto.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: RecordAuto-APK
-          path: RecordAuto.apk
-      - name: Publish APK
+          name: RecordAuto-Android
+          path: |
+            RecordAuto.apk
+            RecordAuto.aab
+      - name: Publish APK and AAB
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v1.0.0 >/dev/null 2>&1 || gh release create v1.0.0 --title "RecordAuto 1.0.0" --notes "Initial debug-signed Android APK" --target "$GITHUB_SHA"
-          gh release upload v1.0.0 RecordAuto.apk --clobber
+          gh release view v1.0.0 >/dev/null 2>&1 || gh release create v1.0.0 --title "RecordAuto 1.0.0" --notes "Debug-signed APK and development AAB" --target "$GITHUB_SHA"
+          gh release upload v1.0.0 RecordAuto.apk RecordAuto.aab --clobber
